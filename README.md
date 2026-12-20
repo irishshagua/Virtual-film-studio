@@ -12,3 +12,11 @@ python verify.py         # decode and check both outputs
 ```
 
 Each render replaces the corresponding output in the current directory.
+
+## Liffey Patrol
+
+A stylised Dublin sunset with two original patrol officers walking along Aston Quay.
+Uses the same dependencies plus the DejaVu Sans Bold font.
+
+Run `python dublin.py` for a 3-second preview or `python dublin.py --full`
+for the 10-second cut. Both write silent 24 fps MP4 files named by height.
