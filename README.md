@@ -46,3 +46,9 @@ python rain.py
 python rain.py --full
 python check_arch.py
 ```
+
+## Quayside • Docklands patrol
+
+[Build the 3D tracking shot](docklands/README.md) using the Smart Dublin
+Docklands model and retargeted walking motion. The external datasets
+carry non-commercial restrictions. Review the asset notes before use.
