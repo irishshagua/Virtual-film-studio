@@ -20,3 +20,29 @@ Uses the same dependencies plus the DejaVu Sans Bold font.
 
 Run `python dublin.py` for a 3-second preview or `python dublin.py --full`
 for the 10-second cut. Both write silent 24 fps MP4 files named by height.
+
+## Merchant’s Arch • rain patrol
+
+Two original armoured scouts, rendered as a 32-frame upper-body walk cycle
+using Blender 4.3 Cycles. The camera tracks across a still plate. Rain and
+stereo ambience are procedural. The same stride is staggered and mirrored
+for the second scout.
+
+Photograph and environment lighting from
+[Rainy day at Merchant's Arch, Temple Bar, Dublin](https://commons.wikimedia.org/wiki/File:Rainy_day_at_Merchant%27s_Arch%2C_Temple_Bar%2C_Dublin.jpg)
+by David Kernan, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Cropped, filtered and composited with CGI. Preserve this credit when sharing.
+The MP4 comment also includes attribution.
+
+From this directory with a writable parent, run the following in sequence.
+The parent directory holds the photograph, intermediate frames and rain.wav.
+
+```sh
+curl -fL 'https://upload.wikimedia.org/wikipedia/commons/0/09/Rainy_day_at_Merchant%27s_Arch%2C_Temple_Bar%2C_Dublin.jpg' -o ../arch.jpg
+echo '384c057bd1e5bb914232ef8caa010aa49d77eabb7d5dd4584c15d07977559f70  ../arch.jpg' | sha256sum -c -
+mkdir -p ../frames
+blender -b -t 3 --python-exit-code 1 -P armour.py
+python rain.py
+python rain.py --full
+python check_arch.py
+```
