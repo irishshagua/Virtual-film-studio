@@ -11,6 +11,7 @@ from scipy.signal import butter, sosfilt
 
 from camera import Camera
 from motion import assets, pose
+from move import approach
 
 fps = 24
 credit = (
@@ -23,7 +24,7 @@ credit = (
 )
 
 
-def audio(seconds):
+def audio(seconds, push=False):
     rng = np.random.default_rng(2026)
     rate = 48000
     mix = np.zeros((seconds * rate, 2))
@@ -64,7 +65,7 @@ def audio(seconds):
     for i in range(fps * seconds * 2):
         now = i / (2 * fps)
         _, feet = pose(now)
-        for k, (_, _, lift, angle) in enumerate(feet):
+        for k, (wx, wy, lift, angle) in enumerate(feet):
             if lift > 0.05:
                 air[k] = True
             if air[k] and lift < 0.024 and angle > 0.06:
@@ -76,11 +77,14 @@ def audio(seconds):
                 track = (thud * 0.118 + splash * 0.055 + roll * 0.064) * np.minimum(
                     1, x * 930
                 )
-                event(
-                    now + 0.042,
-                    track * (1 if k < 2 else 0.53),
-                    0.29 if k < 2 else -0.26,
-                )
+                gain, pan = (1, 0.29) if k < 2 else (0.53, -0.26)
+                if push:
+                    (cx, cy, cz), yaw, _, _ = approach(now)
+                    dx, dy = wx - cx, wy - cy
+                    distance = np.sqrt(dx * dx + dy * dy + cz * cz)
+                    gain = min(1.0, 4.0 / distance)
+                    pan = (dx * np.cos(yaw) + dy * np.sin(yaw)) / distance
+                event(now + 0.042, track * gain, pan)
     for at, pitch in [(3.97, 920), (4.13, 1220), (5.24, 710)]:
         x = np.arange(9600) / rate
         event(
@@ -99,11 +103,12 @@ def audio(seconds):
         sound.writeframes((np.tanh(mix) * 32767).astype("<i2").tobytes())
 
 
-def render(full):
+def render(full, push=False):
+    title = "Quayside-Approach" if push else "Quayside"
     h, seconds = (720, 10) if full else (480, 2)
     width = 1792 if full else 960
-    camera = Camera(width, width * 9 // 16)
-    audio(seconds)
+    camera = Camera(width, width * 9 // 16, push)
+    audio(seconds, push)
     rng = Random(23)
     drops = [(rng.random(), rng.random(), rng.uniform(0.4, 1.3)) for _ in range(890)]
     cmd = [
@@ -143,7 +148,7 @@ def render(full):
         "aac",
         "-b:a",
         "160k",
-        str(assets / f"Quayside-{h}.mp4"),
+        str(assets / f"{title}-{h}.mp4"),
     ]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
         for i in range(fps * seconds):
@@ -165,4 +170,4 @@ def render(full):
 
 
 if __name__ == "__main__":
-    sys.exit(render("--full" in sys.argv))
+    sys.exit(render("--full" in sys.argv, "--push" in sys.argv))

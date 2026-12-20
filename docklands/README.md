@@ -36,6 +36,24 @@ both scouts keep a supporting foot down and their flat boots planted.
 These are kinematic checks on the rig. They cannot rule out every visual
 intersection between pieces of armour.
 
+## Wide approach cut
+
+After preparing the same Blender background and motion assets, run
+
+```sh
+python docklands/film.py --push
+python docklands/check.py --push 480
+python docklands/film.py --push --full
+python docklands/check.py --push 480 720
+```
+
+This writes `../Quayside-Approach-480.mp4` and `../Quayside-Approach-720.mp4`
+and preserves the original tracking shot. The camera starts high above the
+street side of the quay, moves closer and descends, then follows the lead
+scout. The same path controls stereo position and distance for the footsteps.
+The approach check projects both meshes at each frame and tests framing and
+the change in subject size. It does not detect occlusion by scenery.
+
 ## Rendering
 
 - Blender Cycles renders the far bank and Samuel Beckett Bridge once. Selected

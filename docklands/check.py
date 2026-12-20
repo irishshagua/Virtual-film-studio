@@ -6,7 +6,9 @@ import sys
 
 import numpy as np
 
+from geometry import Mesh, armour
 from motion import assets, pose
+from move import approach
 
 
 def stance():
@@ -23,8 +25,37 @@ def stance():
     print("240 poses passed, no planted boot moves more than 2 mm between frames")
 
 
-def verify(h):
-    name = str(assets / f"Quayside-{h}.mp4")
+def check_approach():
+    """Project the animated vertices using the same basis as camera.glsl."""
+    mesh = Mesh()
+    armour(mesh, 0)
+    vertices = np.unique(mesh.pack()[:, [0, 1, 2, 7]], axis=0)
+    joints = vertices[:, 3].astype(int)
+    points = np.column_stack([vertices[:, :3], np.ones(len(vertices))])
+    lead_height = []
+    for frame in range(240):
+        t = frame / 24
+        eye, pan, lens, horizon = approach(t)
+        transforms, _ = pose(t)
+        for base in (0, 15):
+            world = np.einsum("ijk,ik->ij", transforms[base + joints, :3], points)
+            x, y, z = (world - eye).T
+            depth = -x * np.sin(pan) + y * np.cos(pan)
+            assert depth.min() > 0.06, frame
+            u = 0.5 + lens * (x * np.cos(pan) + y * np.sin(pan)) / depth
+            v = horizon + lens * 16 / 9 * z / depth
+            assert min(u.min(), v.min()) > 0.04 and max(u.max(), v.max()) < 0.96, frame
+            if base == 0:
+                lead_height.append(np.ptp(v))
+    assert lead_height[0] < 0.16 and lead_height[-1] > 0.69
+    print(
+        f"Lead scout fills {lead_height[0]:.1%} to {lead_height[-1]:.1%} of frame height"
+    )
+
+
+def verify(h, push=False):
+    title = "Quayside-Approach" if push else "Quayside"
+    name = str(assets / f"{title}-{h}.mp4")
     secs, w = (10, 1280) if h == 720 else (2, 854)
     data = json.loads(
         subprocess.check_output(
@@ -62,5 +93,8 @@ def verify(h):
 
 if __name__ == "__main__":
     stance()
+    if "--push" in sys.argv:
+        check_approach()
     for height in sys.argv[1:]:
-        verify(int(height))
+        if height != "--push":
+            verify(int(height), "--push" in sys.argv)

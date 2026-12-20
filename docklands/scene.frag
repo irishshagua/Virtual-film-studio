@@ -1,5 +1,6 @@
 uniform sampler2D bank, paving, bumpTex, roughTex, reflection;
 uniform vec4 feet[4];
+uniform bool approach;
 out vec4 outColor;
 const vec3 amber=vec3(1.,.49,.18);
 
@@ -29,7 +30,7 @@ void main(){
     float k=(horizon-uv.y)*.5625/lens;
     vec2 ray=facing+rightward()*(uv.x-.5)/lens;
     vec2 world=eye.xy+ray*(eye.z/max(.0001,k));
-    if(k<=0.||world.y>3.64||abs(world.x)>31.) {
+    if(k<=0.||world.y>3.64||(approach ? (world.x< -106.||world.x>33.) : abs(world.x)>31.)) {
         outColor=vec4(skyline(uv),1.);
         return;
     }
@@ -48,6 +49,10 @@ void main(){
         ao*=1.-.91*exp(-dot(d,d)-feet[j].z*10.);
         vec2 s=world-foot-vec2(.28,-.45);
         shadow*=1.-.26*exp(-dot(s,s)*2.5);
+    }
+    if(approach) {
+        vec2 post=vec2(mod(world.x+1.425,2.85)-1.425,world.y+4.45);
+        ao*=1.-.84*exp(-dot(post,post)*25.);
     }
     vec4 r=texture(reflection,uv+wobble*.64);
     vec3 env=vec3(.127,.195,.267)+b.y*.205+vec3(.032,.027,.021)*sin(tex.y*19.);

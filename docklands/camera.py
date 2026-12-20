@@ -8,7 +8,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from geometry import Mesh, armour, set_dressing
-from motion import assets, ease, pose
+from motion import assets, pose
+from move import approach, tracking
 
 here = Path(__file__).parent
 screen = """
@@ -20,7 +21,8 @@ void main(){
 
 
 class Camera:
-    def __init__(self, width=1280, height=720):
+    def __init__(self, width=1280, height=720, push=False):
+        self.path = approach if push else tracking
         ctx = self.ctx = gl.create_standalone_context(backend="egl")
 
         def source(name):
@@ -53,7 +55,7 @@ class Camera:
         mesh = Mesh()
         armour(mesh, 0)
         armour(mesh, 15)
-        set_dressing(mesh)
+        set_dressing(mesh, push)
         vbo = ctx.buffer(mesh.pack())
         self.actors = ctx.vertex_array(
             self.surface,
@@ -79,6 +81,7 @@ class Camera:
         ):
             self.back[name] = i
         self.back["pixels"] = self.size
+        self.back["approach"] = push
 
     def render(self, t):
         ctx = self.ctx
@@ -86,17 +89,12 @@ class Camera:
         self.surface["bones"].write(bones.transpose(0, 2, 1).astype("f").tobytes())
         self.back["feet"].write(np.array(feet, dtype="f").tobytes())
         self.back["time"] = t
-        pan = 0.668 + 0.029 * sin(0.54 * t) - 0.059 * ease(5.0, 9.0, t)
-        self.eye = (
-            1.76 + 1.106 * t,
-            -3.48 + 0.165 * sin(0.66 * t),
-            1.04 + 0.029 * cos(1.7 * t),
-        )
+        self.eye, pan, lens, horizon = self.path(t)
         for p in (self.surface, self.back, self.finish):
             p["eye"] = self.eye
             p["facing"] = (-sin(pan), cos(pan))
-            p["lens"] = 0.654 + 0.025 * sin(0.83 * t)
-            p["horizon"] = 0.47 + 0.005 * sin(1.2 * t)
+            p["lens"] = lens
+            p["horizon"] = horizon
         self.refbo.use()
         ctx.clear(0, 0, 0, 0)
         ctx.enable(gl.DEPTH_TEST)

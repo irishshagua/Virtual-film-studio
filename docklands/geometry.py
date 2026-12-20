@@ -418,17 +418,18 @@ def armour(m, base):
             m.block([0.087, 0, 0.035 - j * 0.019], [0.016, 0.107, 0.009], EDGE)
 
 
-def set_dressing(m):
+def set_dressing(m, push=False):
     m.bone = 30
-    m.block([4, 3.54, 0.09], [62, 0.38, 0.18], STONE)
-    for i in range(-13, 15):
+    left = -108 if push else -27
+    m.block([(35 + left) / 2, 3.54, 0.09], [35 - left, 0.38, 0.18], STONE)
+    for i in range(-46 if push else -13, 15):
         x = i * 2.35
         m.block([x, 3.5, 0.619], [0.068, 0.068, 1.08], EDGE)
         m.block([x, 3.5, 0.241], [0.133, 0.135, 0.13], BLACK)
         m.block([x, 3.5, 1.126], [0.091, 0.091, 0.058], STEEL)
     for h in [0.431, 0.753, 1.116]:
-        m.wire([-26, 3.5, h], [34, 3.5, h], 0.034 if h > 1 else 0.018, EDGE)
-    for x in [-16, 1.5, 19]:
+        m.wire([left + 1, 3.5, h], [34, 3.5, h], 0.034 if h > 1 else 0.018, EDGE)
+    for x in [-86, -68.5, -51, -33.5, -16, 1.5, 19] if push else [-16, 1.5, 19]:
         m.profile(
             [x, 3.24, 0],
             [
@@ -458,3 +459,31 @@ def set_dressing(m):
             EDGE,
             6,
         )
+
+    if push:
+        # The wide angle sees the street side of the promenade.
+        for i in range(-19, 12):
+            x = i * 2.85
+            m.profile(
+                [x, -4.45, 0],
+                [
+                    (0, 0.124, 0.124, 0),
+                    (0.07, 0.124, 0.124, 0),
+                    (0.13, 0.088, 0.088, 0),
+                    (0.71, 0.073, 0.073, 0),
+                    (0.78, 0.088, 0.088, 0),
+                    (0.83, 0.076, 0.076, 0),
+                    (0.855, 0.035, 0.035, 0),
+                ],
+                BLACK,
+                16,
+                1.0,
+            )
+            for z in [0.63, 0.695]:
+                m.profile(
+                    [x, -4.45, z],
+                    [(0, 0.081, 0.081, 0), (0.034, 0.081, 0.081, 0)],
+                    PLATE,
+                    16,
+                    1.0,
+                )
